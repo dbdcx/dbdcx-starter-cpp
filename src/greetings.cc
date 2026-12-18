@@ -1,7 +1,9 @@
 #include <dbdcx/functions.h>
 
+#include <algorithm>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -59,7 +61,48 @@ struct Words {
     }
 };
 
+// A pipelined table function can emit a batch as soon as it has read one.
+struct WordLengths {
+    static std::vector<Field> columns() { return {{"word", NANOARROW_TYPE_STRING}, {"length", NANOARROW_TYPE_INT64}}; }
+
+    static Future<Description> describe_call(const Metadata&, const HostContext&) {
+        auto description = co_await Description::from_fields(columns());
+        description.inputs = {InputDescriptor::pipelined()};
+        co_return description;
+    }
+
+    static TaskGenerator run(const Metadata&, Scheduler&) {
+        co_yield Task(measure_words).consumes_input(0).produces_output();
+    }
+
+    static Future<Buffer> measure_words(const Buffer&, Worker& worker) {
+        while (auto batch = co_await worker.next_input()) {
+            if (batch->columns() != 1 || batch->column(0)->storage_type != NANOARROW_TYPE_STRING)
+                co_return fail("word_lengths expects a table with one varchar column");
+
+            const auto* words = batch->column(0);
+            ArrayBuilder output(co_await make_schema(columns()));
+            for (int64_t row = 0; row < batch->length(); ++row) {
+                if (ArrowArrayViewIsNull(words, row)) {
+                    output.column(0).append_null();
+                    output.column(1).append_null();
+                    continue;
+                }
+                auto value = ArrowArrayViewGetStringUnsafe(words, row);
+                std::string_view word(value.data, static_cast<size_t>(value.size_bytes));
+                output.column(0).append(word);
+                // Each UTF-8 code point starts with one non-continuation byte.
+                output.column(1).append(
+                    std::ranges::count_if(word, [](unsigned char c) { return (c & 0xc0) != 0x80; }));
+            }
+            co_await worker.emit_rows(co_await output.finish());
+        }
+        co_return Buffer();
+    }
+};
+
 }  // namespace
 
 DBDCX_SCALAR("hello", Hello)
 DBDCX_TABLE("words", Words)
+DBDCX_TABLE("word_lengths", WordLengths)

@@ -1,0 +1,6 @@
+{
+  "function": "hello",
+  "kind": "scalar",
+  "arguments": [{ "input": "input.arrow" }],
+  "expected": { "rows": 5, "batches": 2, "output": "hello.arrow" }
+}

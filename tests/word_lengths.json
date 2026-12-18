@@ -1,0 +1,5 @@
+{
+  "function": "word_lengths",
+  "arguments": [{ "input": "input.arrow" }],
+  "expected": { "rows": 5, "batches": 2, "output": "word_lengths.arrow" }
+}

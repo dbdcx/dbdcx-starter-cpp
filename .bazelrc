@@ -10,3 +10,7 @@ test --test_output=errors
 build:macos --host_action_env=PATH
 # Let Playwright resolve the Firefox app's real path so it can load XPCOM.
 test:macos --test_env=JS_BINARY__PATCH_NODE_FS=0
+
+# Keep source locations for the Wasm guest when stepping through it in LLDB.
+build:debug --strip=never
+build:debug --per_file_copt=src/greetings.cc@-O0,-g

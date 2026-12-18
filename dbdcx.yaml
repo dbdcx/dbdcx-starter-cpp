@@ -1,6 +1,6 @@
 name: greetings
 title: Greetings
-description: Split a line into words and greet each one.
+description: Split a line into words, greet each one and measure words from a table.
 version: 0.1.0
 
 functions:
@@ -18,6 +18,13 @@ functions:
     parameters:
       - name: text
         type: varchar
+
+  - name: word_lengths
+    kind: table
+    description: Read a table with one varchar column and emit each word and its length in Unicode code points. NULLs stay NULL.
+    parameters:
+      - name: words
+        kind: table_input
 
 examples:
   - title: Greet the world

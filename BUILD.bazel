@@ -1,15 +1,22 @@
 load("@dbdcx//bazel:defs.bzl", "clang_format_test", "dbdcx_browser_test", "dbdcx_cc")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load(":native_case.bzl", "native_case")
 
 exports_files([".clang-format"])
 
-SOURCES = glob(["src/**/*.cc", "src/**/*.h"])
+SOURCES = glob([
+    "src/**/*.cc",
+    "src/**/*.h",
+])
 
 dbdcx_cc(
     name = "greetings",
     srcs = SOURCES,
-    copts = ["-Wall", "-Wextra", "-Werror"],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
 )
 
 # Test the greeting logic with the host compiler.
@@ -24,19 +31,49 @@ cc_test(
 
 clang_format_test(srcs = SOURCES + glob(["tests/**/*.cc"]))
 
-# Run the packaged component on Wasmtime and in three browsers.
-sh_test(
-    name = "native_test",
-    srcs = ["tests/native.sh"],
-    args = [
-        "$(rootpath @dbdcx//packages/dbdcx-driver:dbdcx-driver)",
-        "$(rootpath :greetings)",
-        "$(rootpath tests/words.json)",
+# Run each export against a fixed input, then compose words and hello.
+native_case(
+    name = "hello_test",
+    case = "tests/hello.json",
+    extension = ":greetings",
+    fixtures = [
+        "tests/input.arrow",
+        "tests/hello.arrow",
     ],
-    data = [
-        ":greetings",
-        "tests/words.json",
-        "@dbdcx//packages/dbdcx-driver:dbdcx-driver",
+)
+
+native_case(
+    name = "words_test",
+    case = "tests/words.json",
+    extension = ":greetings",
+    fixtures = ["tests/words.arrow"],
+)
+
+native_case(
+    name = "word_lengths_test",
+    case = "tests/word_lengths.json",
+    extension = ":greetings",
+    fixtures = [
+        "tests/input.arrow",
+        "tests/word_lengths.arrow",
+    ],
+)
+
+native_case(
+    name = "pipeline_test",
+    case = "tests/words.json",
+    extension = ":greetings",
+    fixtures = ["tests/words.arrow"],
+    runner = "tests/native.sh",
+)
+
+test_suite(
+    name = "native_test",
+    tests = [
+        ":hello_test",
+        ":pipeline_test",
+        ":word_lengths_test",
+        ":words_test",
     ],
 )
 

@@ -1,14 +1,20 @@
 # Write a dbdcx extension in C++
 
 This template builds a single WebAssembly component for native and browser hosts.
-[src/greetings.cc](src/greetings.cc) implements two SQL functions. `words` returns a row per word
-and `hello` returns a greeting for each name, preserving NULLs.
+[src/greetings.cc](src/greetings.cc) implements three functions.
+
+| Function | What it does | Run its native test |
+| --- | --- | --- |
+| [`hello(name)`](tests/hello.json) | Scalar. Greet each name and preserve NULLs. | `bazel test //:hello_test` |
+| [`words(text)`](tests/words.json) | Table. Split a string into rows. | `bazel test //:words_test` |
+| [`word_lengths`](tests/word_lengths.json) | Read a table with one varchar column. Emit each word and its length in Unicode code points. | `bazel test //:word_lengths_test` |
 
 ```sql
 SELECT hello(word) FROM words('Ada Grace')
 ```
 
-The two results are `Hello, Ada!` and `Hello, Grace!`.
+The two results are `Hello, Ada!` and `Hello, Grace!`. Given the same two words as a table,
+`word_lengths` returns the rows `(Ada, 3)` and `(Grace, 5)`.
 
 ## Quick start
 
@@ -25,6 +31,7 @@ bazel build //:greetings
 bazel test //:native_test
 ```
 
+The native suite runs each function independently and checks the `words` → `hello` pipeline.
 The component is `bazel-bin/greetings.wasm`. To see the output from `words`, run
 [the sample call](tests/words.json) with the SDK’s [driver](https://github.com/dbdcx/dbdc-extension-sdk/tree/main/packages/dbdcx-driver).
 
@@ -33,9 +40,12 @@ bazel run @dbdcx//packages/dbdcx-driver:dbdcx-driver -- \
   run "$PWD/bazel-bin/greetings.wasm" --case "$PWD/tests/words.json"
 ```
 
-You should see a `word` column with `Ada` and `Grace`. The [native test](tests/native.sh)
+You should see a `word` column with `Ada` and `Grace`. The [pipeline test](tests/native.sh)
 feeds that Arrow batch into `hello` and checks both greetings. The driver calls functions directly.
 Use a SQL host to run the SQL above.
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) to change a test case, inspect Arrow batches, trace a call
+or step through `word_lengths` in LLDB.
 
 ## Test and build for release
 
@@ -58,7 +68,7 @@ bazel build -c opt //:greetings       # Optimized bazel-bin/greetings.wasm
 
 The pinned SDK provides WebKit for Ubuntu 26.04 and macOS 15 and 26.
 On other versions, run `bazel test -- //... -//:browser_test_webkit` locally.
-[Browser tests](tests/browser.mjs) run the same component as the native test.
+[Browser tests](tests/browser.mjs) run the same component as the native tests.
 GitHub Actions runs all three browsers on Ubuntu.
 
 ## Make it yours
@@ -71,7 +81,8 @@ GitHub Actions runs all three browsers on Ubuntu.
 3. Replace `greetings` in [BUILD.bazel](BUILD.bazel), [MODULE.bazel](MODULE.bazel),
    [build.yml](.github/workflows/build.yml) and [release.yml](.github/workflows/release.yml).
    Both workflows take the root `dbdcx_cc` target name. The manifest name determines the release filename.
-   Update this README and [AGENTS.md](AGENTS.md) to match.
+   If you rename the source file, update the debug configuration in [.bazelrc](.bazelrc).
+   Update this README, [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](AGENTS.md) to match.
 
 The [SDK overview](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/overview.md) explains how tasks run.
 The [manifest guide](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/design/packaging.md) lists SQL types and logo options.
