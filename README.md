@@ -70,7 +70,7 @@ bazel run @dbdcx//bazel:clang_format  # Format the C++ sources
 bazel build -c opt //:greetings       # Optimized bazel-bin/greetings.wasm
 ```
 
-The pinned SDK provides WebKit for Ubuntu 26.04 and macOS 15 and 26.
+The pinned SDK supports WebKit on Ubuntu 26.04, macOS 15 and 26, and macOS 27 on Apple Silicon.
 On other versions, run `bazel test -- //... -//:browser_test_webkit` locally.
 [Browser tests](tests/browser.mjs) run the same component as the native tests.
 GitHub Actions runs all three browsers on Ubuntu.

@@ -28,7 +28,7 @@ If your platform lacks WebKit, run `bazel test -- //... -//:browser_test_webkit`
 ## Reproduce a call and read the trace
 
 Each `dbdcx_driver_case` in [BUILD.bazel](BUILD.bazel) pairs the component with a JSON call and its fixtures.
-Bazel rebuilds the component and the [driver](https://github.com/dbdcx/dbdc-extension-sdk/tree/6f475d143506147dd74bb03ae4996dcc87c9e394/packages/dbdcx-driver)
+Bazel rebuilds the component and the [driver](https://github.com/dbdcx/dbdc-extension-sdk/tree/8d746a533516e4482bcf1581fc714c7c752571f5/packages/dbdcx-driver)
 as needed. Run, debug and test targets all check the case’s `expected` values.
 
 | Case | Print rows | Open in LLDB |
