@@ -1,0 +1,17 @@
+name: Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: dbdcx/dbdc-extension-sdk/.github/workflows/extension.yml@7155f974ea495914a595727515173bcca337013d
+    with:
+      extension: greetings

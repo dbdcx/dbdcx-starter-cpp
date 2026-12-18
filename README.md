@@ -55,7 +55,7 @@ bazel build -c opt //:greetings       # Optimized bazel-bin/greetings.wasm
 The pinned SDK provides WebKit for Ubuntu 26.04 and macOS 15 and 26.
 On other versions, run `bazel test -- //... -//:browser_test_webkit` locally.
 [Browser tests](tests/browser.mjs) run the same component as the native test.
-The SDK’s GitHub Actions workflow runs all three browsers on Ubuntu.
+GitHub Actions runs all three browsers on Ubuntu.
 
 ## Make it yours
 
@@ -64,8 +64,9 @@ The SDK’s GitHub Actions workflow runs all three browsers on Ubuntu.
 2. Change [src/greetings.cc](src/greetings.cc) and register the functions with `DBDCX_SCALAR` and `DBDCX_TABLE`.
    The build checks that names and kinds match the manifest. Test the argument types, result schema,
    values and NULL behavior in [tests](tests/).
-3. Replace `greetings` in [BUILD.bazel](BUILD.bazel) and [MODULE.bazel](MODULE.bazel).
-   The manifest name determines the release filename.
+3. Replace `greetings` in [BUILD.bazel](BUILD.bazel), [MODULE.bazel](MODULE.bazel),
+   [build.yml](.github/workflows/build.yml) and [release.yml](.github/workflows/release.yml).
+   Both workflows take the root `dbdcx_cc` target name. The manifest name determines the release filename.
    Update this README and [AGENTS.md](AGENTS.md) to match.
 
 The [SDK overview](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/overview.md) explains how tasks run.
@@ -76,11 +77,7 @@ The [manifest guide](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/
 The [Hub](https://dbdc-extension-hub.pages.dev) lists builds accepted by the
 [registry](https://github.com/dbdcx/dbdc-extension-registry). A GitHub release is the first step.
 
-1. Enable GitHub Actions. Copy the two [SDK workflow examples](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/design/publishing.md#in-the-repository-of-an-extension)
-   to `.github/workflows/build.yml` and `.github/workflows/release.yml` respectively.
-   In both files replace `<commit>` with the SDK commit from [MODULE.bazel](MODULE.bazel)
-   and set `extension` to the root Bazel target name (`greetings` here).
-   Merge the workflows and your version change into `main` and wait for **Build** to pass.
+1. Enable GitHub Actions. Merge your version change into `main` and wait for **Build** to pass.
    Pull requests run tests. Pushes to `main` also produce an optimized, attested artifact.
 2. Tag that exact commit with `v` followed by the version in `dbdcx.yaml`. For example, with version
    `0.1.0` and the tested commit checked out, run `git tag v0.1.0` and `git push origin v0.1.0`.

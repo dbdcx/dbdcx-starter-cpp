@@ -29,7 +29,7 @@ Use the [README](README.md) for setup and publishing.
 
 ## Updating the SDK
 
-If you configure publishing, keep the commit in `MODULE.bazel` and both workflow references identical.
+Keep the commit in `MODULE.bazel` and both workflow references identical.
 Compare the root Rust toolchain block and `.bazelversion` with that SDK revision.
 Let Bazel regenerate `MODULE.bazel.lock` and review the diff.
 Use `.bazelrc.user` for a local checkout, for example `common --override_module=dbdcx=/absolute/path/to/dbdc-extension-sdk`.
