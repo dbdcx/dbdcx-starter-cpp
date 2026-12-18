@@ -47,8 +47,7 @@ Bazel downloads the browsers. Before running browser tests for the first time, s
 - On Ubuntu 26.04, run `bazel run @dbdcx//bazel:install_webkit_libraries` to install WebKit’s
   system libraries with `sudo apt-get`.
 - On macOS, the SDK’s browser test host needs Bash 4 or newer. Install it with `brew install bash`
-  and check that `bash --version` finds the new version. Add `build --host_action_env=PATH`
-  to the gitignored `.bazelrc.user` so Bazel finds it too.
+  and check that `bash --version` finds the new version. Bazel uses your `PATH` for host tools.
 
 ```sh
 bazel test //...                      # Native, Chromium, Firefox, WebKit, clang-format
