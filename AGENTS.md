@@ -26,7 +26,9 @@ for test cases, tracing and LLDB.
 - Run `bazel run @dbdcx//bazel:clang_format`, then `bazel test //:native_test`.
   Run one function with `bazel test //:hello_test`, `//:words_test` or `//:word_lengths_test`.
   Keep each native case independent. Use [tests/native.sh](tests/native.sh) to test composition.
-- Add cases with `native_case` in [BUILD.bazel](BUILD.bazel). Change [the fixture generator](tests/make_fixtures.py)
+- Add cases with `dbdcx_driver_case` in [BUILD.bazel](BUILD.bazel). Use a name without `_test` and add the
+  generated test to `native_test`. For example, `words` gives you `:words_test`, `bazel run //:run_words`
+  and `bazel run --config=debug //:debug_words`. Change [the fixture generator](tests/make_fixtures.py)
   and regenerate its Arrow streams when the inputs or expected results change.
 - Add cases in [tests/browser.mjs](tests/browser.mjs) with `run` for constant arguments and `scalar` for scalars.
   Test table inputs with the native driver.

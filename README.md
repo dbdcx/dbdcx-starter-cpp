@@ -1,13 +1,13 @@
 # Write a dbdcx extension in C++
 
 This template builds a single WebAssembly component for native and browser hosts.
-[src/greetings.cc](src/greetings.cc) implements three functions.
+[src/greetings.cc](src/greetings.cc) implements three functions. Each function links to its sample call.
 
-| Function | What it does | Run its native test |
-| --- | --- | --- |
-| [`hello(name)`](tests/hello.json) | Scalar. Greet each name and preserve NULLs. | `bazel test //:hello_test` |
-| [`words(text)`](tests/words.json) | Table. Split a string into rows. | `bazel test //:words_test` |
-| [`word_lengths`](tests/word_lengths.json) | Read a table with one varchar column. Emit each word and its length in Unicode code points. | `bazel test //:word_lengths_test` |
+| Function | What it does | Run | Debug | Test |
+| --- | --- | --- | --- | --- |
+| [`hello(name)`](tests/hello.json) | Scalar. Greet each name and preserve NULLs. | `//:run_hello` | `//:debug_hello` | `//:hello_test` |
+| [`words(text)`](tests/words.json) | Table. Split a string into rows. | `//:run_words` | `//:debug_words` | `//:words_test` |
+| [`word_lengths`](tests/word_lengths.json) | Read one varchar column and emit each word with its length in Unicode code points. | `//:run_word_lengths` | `//:debug_word_lengths` | `//:word_lengths_test` |
 
 ```sql
 SELECT hello(word) FROM words('Ada Grace')
@@ -28,24 +28,28 @@ The extension uses C++23 with the WASI SDK. Bazel also uses Rust to build the ho
 
 ```sh
 bazel build //:greetings
+bazel run //:run_words
 bazel test //:native_test
 ```
 
-The native suite runs each function independently and checks the `words` → `hello` pipeline.
-The component is `bazel-bin/greetings.wasm`. To see the output from `words`, run
-[the sample call](tests/words.json) with the SDK’s [driver](https://github.com/dbdcx/dbdc-extension-sdk/tree/main/packages/dbdcx-driver).
+The build produces `bazel-bin/greetings.wasm`. The [`words` case](tests/words.json) prints a `word` column
+with `Ada` and `Grace`. The native suite checks each function independently. It also runs a
+[pipeline test](tests/native.sh) that feeds the Arrow output of `words` into `hello` and checks both greetings.
+The driver calls functions directly. Use a SQL host to run the SQL above.
+
+Each `dbdcx_driver_case` in [BUILD.bazel](BUILD.bazel) generates one row of targets in the table above.
+Bazel rebuilds the component as needed and supplies the same input and expected output to each target.
+Try tracing `word_lengths`, testing it on its own or stepping through it with LLDB.
 
 ```sh
-bazel run @dbdcx//packages/dbdcx-driver:dbdcx-driver -- \
-  run "$PWD/bazel-bin/greetings.wasm" --case "$PWD/tests/words.json"
+bazel run //:run_word_lengths -- --trace
+bazel test //:word_lengths_test
+bazel run --config=debug //:debug_word_lengths
 ```
 
-You should see a `word` column with `Ada` and `Grace`. The [pipeline test](tests/native.sh)
-feeds that Arrow batch into `hello` and checks both greetings. The driver calls functions directly.
-Use a SQL host to run the SQL above.
-
-See [DEVELOPMENT.md](DEVELOPMENT.md) to change a test case, inspect Arrow batches, trace a call
-or step through `word_lengths` in LLDB.
+The last command requires LLDB on your `PATH`. At the prompt, [set a breakpoint](DEVELOPMENT.md#step-through-the-wasm-code-in-lldb)
+and type `run`. The development guide also shows how to [inspect Arrow batches](DEVELOPMENT.md#inspect-the-arrow-output)
+and [add a case](DEVELOPMENT.md#write-a-regression-test).
 
 ## Test and build for release
 

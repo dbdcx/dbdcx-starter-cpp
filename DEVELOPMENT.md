@@ -27,14 +27,20 @@ If your platform lacks WebKit, run `bazel test -- //... -//:browser_test_webkit`
 
 ## Reproduce a call and read the trace
 
-The [driver](https://github.com/dbdcx/dbdc-extension-sdk/tree/7155f974ea495914a595727515173bcca337013d/packages/dbdcx-driver)
-runs a JSON call directly. Rebuild `//:greetings` after source edits when invoking the driver by hand.
-Use absolute paths because `bazel run` changes the working directory.
+Each `dbdcx_driver_case` in [BUILD.bazel](BUILD.bazel) pairs the component with a JSON call and its fixtures.
+Bazel rebuilds the component and the [driver](https://github.com/dbdcx/dbdc-extension-sdk/tree/6f475d143506147dd74bb03ae4996dcc87c9e394/packages/dbdcx-driver)
+as needed. Run, debug and test targets all check the case’s `expected` values.
+
+| Case | Print rows | Open in LLDB |
+| --- | --- | --- |
+| [Scalar](tests/hello.json) | `bazel run //:run_hello` | `bazel run --config=debug //:debug_hello` |
+| [Generated table](tests/words.json) | `bazel run //:run_words` | `bazel run --config=debug //:debug_words` |
+| [Table input](tests/word_lengths.json) | `bazel run //:run_word_lengths` | `bazel run --config=debug //:debug_word_lengths` |
+
+Pass driver options after `--`. The following command traces how the worker consumes the table input.
 
 ```sh
-bazel build //:greetings
-bazel run @dbdcx//packages/dbdcx-driver:dbdcx-driver -- \
-  run "$PWD/bazel-bin/greetings.wasm" --case "$PWD/tests/word_lengths.json" --trace
+bazel run //:run_word_lengths -- --trace
 ```
 
 Expect five rows in two batches. The first contains `Ada` and `Grace` with lengths 3 and 5.
@@ -43,24 +49,26 @@ The second contains `Zoë`, the empty string and NULL with lengths 3, 0 and NULL
 In this example, look for `Describe`, `Run`, a worker and two output events.
 If execution stops after the first batch, check the loop around `next_input` in [`measure_words`](src/greetings.cc).
 
-To replay all the JSON files in [tests/](tests/) against one build, use the driver's suite mode.
-The separate pipeline test also exercises the handoff between two calls.
+Use `bazel test //:native_test` for all three cases and the `words` → `hello` pipeline.
+To try additional JSON files in [tests/](tests/) before registering them in Bazel, build once and
+run the driver’s directory suite. It takes explicit paths to the component and the cases.
 
 ```sh
+bazel build //:greetings
 bazel run @dbdcx//packages/dbdcx-driver:dbdcx-driver -- \
   test "$PWD/bazel-bin/greetings.wasm" --cases "$PWD/tests"
 ```
 
 ## Inspect the Arrow output
 
-Text output renders NULL and the empty string alike. Use a new directory to save each emission
-as an Arrow IPC stream. The optional last command uses [uv](https://docs.astral.sh/uv/) and
-PyArrow to print the second batch with its types and NULLs.
+Text output renders NULL and the empty string alike. Use `--output-dir` to save each emission
+as an Arrow IPC stream. Choose a new or empty directory. Relative paths start where you invoked Bazel.
+The optional last command uses [uv](https://docs.astral.sh/uv/) and PyArrow to print the second batch
+with its types and NULLs.
 
 ```sh
 out=$(mktemp -d)
-bazel run @dbdcx//packages/dbdcx-driver:dbdcx-driver -- \
-  run "$PWD/bazel-bin/greetings.wasm" --case "$PWD/tests/word_lengths.json" --output-dir "$out"
+bazel run //:run_word_lengths -- --output-dir "$out"
 uv run --python 3.12 --with pyarrow==21.0.0 python -c \
   'import pyarrow as pa, sys; print(pa.ipc.open_stream(sys.argv[1]).read_all())' "$out/000001.arrow"
 ```
@@ -74,12 +82,10 @@ For multi-worker tests, account for output arriving in different orders.
 
 Install the native LLDB for your host and check `lldb --version`. The [debug configuration](.bazelrc)
 keeps DWARF source information and turns off optimization for `greetings.cc`.
-The `lldb` subcommand starts the driver in debug mode and enables Wasmtime's JIT registration.
+The `debug_word_lengths` target opens LLDB with the case selected and Wasmtime’s JIT registration enabled.
 
 ```sh
-bazel build --config=debug //:greetings
-bazel run @dbdcx//packages/dbdcx-driver:dbdcx-driver -- \
-  lldb "$PWD/bazel-bin/greetings.wasm" --case "$PWD/tests/word_lengths.json" --trace
+bazel run --config=debug //:debug_word_lengths -- --trace
 ```
 
 Set a breakpoint on the UTF-8 byte check in `measure_words` (the lambda on line 96 in
@@ -103,9 +109,14 @@ Apple LLDB can report line-table errors while loading the JIT code. Check for th
 Avoid expanding `batch` on the LLDB bundled with Xcode 26.5 because its C++ formatter can crash on nested Wasm objects.
 
 A pending breakpoint at startup is normal. Wasmtime registers the code when it compiles the guest.
-If the breakpoint never resolves, check the line number and rebuild with `--config=debug`.
-For a trap, replace `lldb` with `run` and add `--debug` alongside `--trace` to get guest stderr and a Wasm backtrace
-without opening a debugger.
+If the breakpoint never resolves, check the line number and rerun the target with `--config=debug`.
+For a trap, use the run target with the driver’s `--debug` option to see guest stderr and a Wasm backtrace
+without opening LLDB.
+
+```sh
+bazel run //:run_word_lengths -- --debug --trace
+```
+
 For invalid input, return `fail(...)` from the coroutine before using unsafe Arrow accessors.
 
 ## Write a regression test
@@ -116,9 +127,11 @@ For invalid input, return `fail(...)` from the coroutine before using unsafe Arr
 2. Set `expected.rows` and `expected.batches`. Add an `expected.output` stream to check actual values
    and schema. Write the expected rows by hand in [`make_fixtures.py`](tests/make_fixtures.py),
    run `uv run --python 3.12 tests/make_fixtures.py` and commit the regenerated streams with the script.
-3. Copy a `native_case` in [BUILD.bazel](BUILD.bazel). Give it its own name, set `case` and list every
-   referenced Arrow file under `fixtures` so the test works in a clean sandbox. Add the target to
-   `native_test`. Run it on its own and check that it catches the regression.
+3. Copy a `dbdcx_driver_case` in [BUILD.bazel](BUILD.bazel). Set `case` to the new JSON file and list
+   every file it reads under `fixtures`, including expected output. Give it a case name without a `_test`
+   suffix. For example, `name = "empty_words"` generates `//:run_empty_words`, `//:debug_empty_words` and
+   `//:empty_words_test`. Add `:empty_words_test` to `native_test` and run `bazel test //:empty_words_test`
+   to check that it catches the regression.
 4. For a browser case, add an `it` block in [tests/browser.mjs](tests/browser.mjs).
    Use `scalar` for rows of scalar arguments and `run` for a table function with constant arguments.
    The pinned browser helper cannot supply an Arrow table input. Exercise that path in the native driver.
@@ -137,7 +150,7 @@ that requests `https://example.test/words` can use this fixture.
 ```
 
 The driver matches the first exact method and URL. An unmatched request fails locally.
-Use `body_file` instead of `body` for a larger response, or add `delay_ms` to exercise a wait.
+For a larger response, use `body_file` and list the file in `fixtures`. Add `delay_ms` to exercise a wait.
 
 ## Add a function
 
