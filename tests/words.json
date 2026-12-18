@@ -1,0 +1,5 @@
+{
+  "function": "words",
+  "arguments": ["Ada  Grace"],
+  "expected": { "rows": 2, "batches": 1 }
+}

@@ -1,0 +1,47 @@
+load("@dbdcx//bazel:defs.bzl", "clang_format_test", "dbdcx_browser_test", "dbdcx_cc")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+exports_files([".clang-format"])
+
+SOURCES = glob(["src/**/*.cc", "src/**/*.h"])
+
+dbdcx_cc(
+    name = "greetings",
+    srcs = SOURCES,
+    copts = ["-Wall", "-Wextra", "-Werror"],
+)
+
+# Test the greeting logic with the host compiler.
+cc_test(
+    name = "unit_test",
+    srcs = [
+        "src/greeting.h",
+        "tests/greeting_test.cc",
+    ],
+    copts = ["-std=c++17"],
+)
+
+clang_format_test(srcs = SOURCES + glob(["tests/**/*.cc"]))
+
+# Run the packaged component on Wasmtime and in three browsers.
+sh_test(
+    name = "native_test",
+    srcs = ["tests/native.sh"],
+    args = [
+        "$(rootpath @dbdcx//packages/dbdcx-driver:dbdcx-driver)",
+        "$(rootpath :greetings)",
+        "$(rootpath tests/words.json)",
+    ],
+    data = [
+        ":greetings",
+        "tests/words.json",
+        "@dbdcx//packages/dbdcx-driver:dbdcx-driver",
+    ],
+)
+
+dbdcx_browser_test(
+    name = "browser_test",
+    srcs = ["tests/browser.mjs"],
+    extension = ":greetings",
+)

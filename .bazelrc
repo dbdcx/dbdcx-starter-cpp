@@ -1,0 +1,7 @@
+try-import %workspace%/.bazelrc.user
+
+# The SDK isolates its crate universes. Only the root module can enable this.
+common --experimental_isolated_extension_usages
+common --enable_platform_specific_config
+build:linux --repo_env=CC=clang
+test --test_output=errors

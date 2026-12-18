@@ -1,0 +1,32 @@
+name: greetings
+title: Greetings
+description: Split a line into words and greet each one.
+version: 0.1.0
+
+functions:
+  - name: hello
+    kind: scalar
+    description: Greet a name. An empty string gives "Hello!" and a NULL name gives NULL.
+    parameters:
+      - name: name
+        type: varchar
+    returns: varchar
+
+  - name: words
+    kind: table
+    description: Return one row per word, splitting the input on ASCII whitespace.
+    parameters:
+      - name: text
+        type: varchar
+
+examples:
+  - title: Greet the world
+    function: hello
+    description: Return a single greeting.
+    statements:
+      - SELECT hello(name) FROM (VALUES ('world')) AS names(name)
+  - title: Greet a group
+    function: words
+    description: Split a line into names and greet each person.
+    statements:
+      - SELECT hello(word) FROM words('Ada Grace')
