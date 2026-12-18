@@ -42,8 +42,13 @@ Use a SQL host to run the SQL above.
 For a quick edit, change [the greeting](src/greeting.h) and run `bazel test //:unit_test`.
 This tests the function on the host without packaging the component.
 
-Bazel downloads the browsers. On Ubuntu 26.04, run `bazel run @dbdcx//bazel:install_webkit_libraries`
-once to install WebKit’s system libraries with `sudo apt-get`.
+Bazel downloads the browsers. Before running browser tests for the first time, set up your host.
+
+- On Ubuntu 26.04, run `bazel run @dbdcx//bazel:install_webkit_libraries` to install WebKit’s
+  system libraries with `sudo apt-get`.
+- On macOS, the SDK’s browser test host needs Bash 4 or newer. Install it with `brew install bash`
+  and check that `bash --version` finds the new version. Add `build --host_action_env=PATH`
+  to the gitignored `.bazelrc.user` so Bazel finds it too.
 
 ```sh
 bazel test //...                      # Native, Chromium, Firefox, WebKit, clang-format
