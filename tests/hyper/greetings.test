@@ -1,0 +1,12 @@
+query N
+SELECT hello(name) FROM (VALUES (1, 'Zoë'), (2, NULL), (3, '')) AS t(i, name) ORDER BY i
+----
+Hello, Zoë!
+NULL
+Hello!
+
+query N
+SELECT hello(word) FROM words('Ada Grace') ORDER BY word
+----
+Hello, Ada!
+Hello, Grace!
