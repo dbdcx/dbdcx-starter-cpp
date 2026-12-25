@@ -1,4 +1,4 @@
-load("@dbdcx//bazel:defs.bzl", "clang_format_test", "dbdcx_browser_test", "dbdcx_cc", "dbdcx_driver_case")
+load("@dbdcx//bazel:defs.bzl", "clang_format_test", "dbdcx_browser_test", "dbdcx_cc", "dbdcx_driver_case", "dbdcx_hyper_test")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
@@ -90,5 +90,12 @@ test_suite(
 dbdcx_browser_test(
     name = "browser_test",
     srcs = ["tests/browser.mjs"],
+    extension = ":greetings",
+)
+
+# SQL on the extension in Hyper: hyper_test_chromium
+dbdcx_hyper_test(
+    name = "hyper_test",
+    srcs = ["tests/hyper.mjs"],
     extension = ":greetings",
 )
