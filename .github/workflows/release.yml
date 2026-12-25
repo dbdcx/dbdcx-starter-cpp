@@ -11,7 +11,7 @@ jobs:
       id-token: write
       attestations: write
       actions: read
-    uses: dbdcx/dbdc-extension-sdk/.github/workflows/extension.yml@8d746a533516e4482bcf1581fc714c7c752571f5
+    uses: dbdcx/dbdc-extension-sdk/.github/workflows/extension.yml@9b2ee3b12a24085c747eb41e233b61e9ee5b315f
     with:
       extension: greetings
       release: true

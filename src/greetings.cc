@@ -13,14 +13,16 @@ using namespace dbdcx;
 
 namespace {
 
-struct Hello : ScalarFunction {
+struct Hello {
     static Future<Description> describe_call(const Metadata&, const HostContext&) {
         co_return co_await Description::scalar(NANOARROW_TYPE_STRING);
     }
 
-    static Future<Hello> prepare_evaluator(const Metadata&, const Buffer&, const HostContext&) { co_return Hello(); }
+    static Future<void> run(const Metadata&, ScalarRunContext& cx) {
+        co_await cx.yield_work(ScalarWork::map<evaluate>());
+    }
 
-    Future<Array> evaluate(const Array& batch, Reporter&) {
+    static Future<Array> evaluate(const Array& batch, Reporter&) {
         if (batch.columns() != 1 || batch.column(0)->storage_type != NANOARROW_TYPE_STRING)
             co_return fail("hello expects one varchar column");
 
@@ -45,10 +47,10 @@ struct Words {
         co_return co_await Description::from_fields(columns());
     }
 
-    static TaskGenerator run(const Metadata& metadata, Scheduler&) {
+    static WorkGenerator run(const Metadata& metadata, RunContext&) {
         auto text = co_await metadata.string_argument(0);
         // The worker can run in another Wasm instance. Pass its input as bytes.
-        co_yield Task(emit_words).constant_state(std::move(text)).produces_output();
+        co_yield TableWork(emit_words).constant_state(std::move(text)).produces_output();
     }
 
     static Future<Buffer> emit_words(const Buffer& state, Worker& worker) {
@@ -71,8 +73,8 @@ struct WordLengths {
         co_return description;
     }
 
-    static TaskGenerator run(const Metadata&, Scheduler&) {
-        co_yield Task(measure_words).consumes_input(0).produces_output();
+    static WorkGenerator run(const Metadata&, RunContext&) {
+        co_yield TableWork(measure_words).consumes_input(0).produces_output();
     }
 
     static Future<Buffer> measure_words(const Buffer&, Worker& worker) {

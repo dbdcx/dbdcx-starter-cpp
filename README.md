@@ -88,7 +88,7 @@ GitHub Actions runs all three browsers on Ubuntu.
    If you rename the source file, update the debug configuration in [.bazelrc](.bazelrc).
    Update this README, [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](AGENTS.md) to match.
 
-The [SDK overview](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/overview.md) explains how tasks run.
+The [SDK overview](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/overview.md) explains how extensions yield work to the host.
 The [manifest guide](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/design/packaging.md) lists SQL types and logo options.
 
 ## Publish to the dbdcx Hub

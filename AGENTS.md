@@ -13,7 +13,7 @@ for test cases, tracing and LLDB.
   with `fail(...)`. Check the Arrow column type, row bounds and NULL bitmap before using nanoarrow’s unsafe accessors.
 - In `Hello::evaluate`, append one value per input row, including a NULL for each NULL input.
   Finish the `ArrayBuilder` to surface append errors.
-- In `Words`, use the same fields for `describe_call` and the emitted batch. Send task state in a `Buffer`.
+- In `Words`, use the same fields for `describe_call` and the emitted batch. Send shared state in a `Buffer`.
   Keep backing storage alive for any borrowed views across a suspension.
 - List new sources and headers in `SOURCES`. Use WASI-compatible dependencies in the extension target.
 - For a table input like `word_lengths`, declare `kind: table_input` in the manifest, describe the input
