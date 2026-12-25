@@ -93,7 +93,7 @@ The [manifest guide](https://github.com/dbdcx/dbdc-extension-sdk/blob/main/docs/
 
 ## Publish to the dbdcx Hub
 
-The [Hub](https://dbdc-extension-hub.pages.dev) lists builds accepted by the
+The [Hub](https://dbdcx.dev) lists builds accepted by the
 [registry](https://github.com/dbdcx/dbdc-extension-registry). A GitHub release is the first step.
 
 1. Enable GitHub Actions. Merge your version change into `main` and wait for **Build** to pass.
