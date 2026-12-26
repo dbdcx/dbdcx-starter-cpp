@@ -58,7 +58,7 @@ struct Words {
         ArrayBuilder batch(co_await make_schema(columns()));
         for (std::string word; input >> word;) batch.column(0).append(word);
         auto rows = co_await batch.finish();
-        if (rows.length() > 0) co_await worker.emit_rows(rows);
+        if (rows.length() > 0) co_await worker.yield_rows(rows);
         co_return Buffer();
     }
 };
@@ -97,7 +97,7 @@ struct WordLengths {
                 output.column(1).append(
                     std::ranges::count_if(word, [](unsigned char c) { return (c & 0xc0) != 0x80; }));
             }
-            co_await worker.emit_rows(co_await output.finish());
+            co_await worker.yield_rows(co_await output.finish());
         }
         co_return Buffer();
     }
