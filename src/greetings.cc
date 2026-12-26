@@ -50,7 +50,7 @@ struct Words {
     static WorkGenerator run(const Metadata& metadata, RunContext&) {
         auto text = co_await metadata.string_argument(0);
         // The worker can run in another Wasm instance. Pass its input as bytes.
-        co_yield TableWork(emit_words).constant_state(std::move(text)).produces_output();
+        co_yield Work(emit_words).constant_state(std::move(text)).produces_output();
     }
 
     static Future<Buffer> emit_words(const Buffer& state, Worker& worker) {
@@ -74,7 +74,7 @@ struct WordLengths {
     }
 
     static WorkGenerator run(const Metadata&, RunContext&) {
-        co_yield TableWork(measure_words).consumes_input(0).produces_output();
+        co_yield Work(measure_words).consumes_input(0).produces_output();
     }
 
     static Future<Buffer> measure_words(const Buffer&, Worker& worker) {
